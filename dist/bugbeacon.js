@@ -268,6 +268,7 @@ var BugBeacon = (() => {
         const projectId = this.getAttribute("project-id");
         if (!projectId) return;
         if (this.status.textContent === submittedStatus) this.status.textContent = "";
+        if (this.iframe) this.releaseFrame();
         const iframe = this.ownerDocument.createElement("iframe");
         iframe.title = this.theme.labels.title;
         iframe.referrerPolicy = "no-referrer";
