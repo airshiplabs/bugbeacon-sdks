@@ -32,17 +32,17 @@ jobs:
       - name: Trust workspace for git (container user differs)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Semgrep CE scan (fail on ERROR findings)
+      - name: Semgrep CE scan
         # Container jobs default to sh, which rejects the bash array below.
-        # Phase 2: --error exits 1 on ERROR findings. PRs keep --baseline-commit
-        # so only new findings fail the check. SARIF is still written on failure.
+        # Report every severity to SARIF. PRs keep --baseline-commit so the
+        # later gate sees new findings only. Push and schedule scans stay
+        # report-only and do not fail on findings.
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           args=(scan --metrics=off --disable-version-check \
-            --error --severity ERROR \
             --config p/default \
             --config p/typescript \
             --config p/javascript \
@@ -66,3 +66,31 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+      - name: Fail PRs on new ERROR findings
+        # PR scans use --baseline-commit, so SARIF results are new-only.
+        # python3 is used because the Semgrep image may not include jq.
+        # This step never runs on push, schedule, or workflow_dispatch.
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("semgrep.sarif", encoding="utf-8") as fh:
+              sarif = json.load(fh)
+
+          errors = [
+              result
+              for run in sarif.get("runs", [])
+              for result in run.get("results", [])
+              if result.get("level") == "error"
+          ]
+          if errors:
+              print(
+                  f"Semgrep found {len(errors)} new ERROR finding(s) on this pull request.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
