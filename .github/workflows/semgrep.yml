@@ -32,15 +32,17 @@ jobs:
       - name: Trust workspace for git (container user differs)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Semgrep CE scan (report-only until 2026-12-04)
+      - name: Semgrep CE scan (fail on ERROR findings)
         # Container jobs default to sh, which rejects the bash array below.
-        continue-on-error: true # Phase 1. Remove in Phase 2.
+        # Phase 2: --error exits 1 on ERROR findings. PRs keep --baseline-commit
+        # so only new findings fail the check. SARIF is still written on failure.
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           args=(scan --metrics=off --disable-version-check \
+            --error --severity ERROR \
             --config p/default \
             --config p/typescript \
             --config p/javascript \
