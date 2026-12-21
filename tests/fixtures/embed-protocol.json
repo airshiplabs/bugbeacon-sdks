@@ -339,6 +339,16 @@
       "hidesClose": true
     },
     {
+      "name": "featurefountain focus from parent",
+      "product": "featurefountain",
+      "data": { "source": "featurefountain", "protocol": 1, "type": "focus" },
+      "origin": "https://host.example",
+      "parentOrigin": "https://host.example",
+      "sourceIsParent": true,
+      "framed": true,
+      "hidesClose": false
+    },
+    {
       "name": "featurefountain session from parent",
       "product": "featurefountain",
       "data": {
