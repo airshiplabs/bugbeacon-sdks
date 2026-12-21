@@ -81,11 +81,30 @@ jobs:
           with open("semgrep.sarif", encoding="utf-8") as fh:
               sarif = json.load(fh)
 
+          def resolved_level(run, result):
+              level = result.get("level")
+              if level:
+                  return level
+              rules = run.get("tool", {}).get("driver", {}).get("rules", [])
+              rule = None
+              rule_index = result.get("ruleIndex")
+              if isinstance(rule_index, int) and 0 <= rule_index < len(rules):
+                  rule = rules[rule_index]
+              else:
+                  rule_id = result.get("ruleId")
+                  for candidate in rules:
+                      if candidate.get("id") == rule_id:
+                          rule = candidate
+                          break
+              if not rule:
+                  return None
+              return (rule.get("defaultConfiguration") or {}).get("level")
+
           errors = [
               result
               for run in sarif.get("runs", [])
               for result in run.get("results", [])
-              if result.get("level") == "error"
+              if resolved_level(run, result) == "error"
           ]
           if errors:
               print(
