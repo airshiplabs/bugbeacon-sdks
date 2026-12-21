@@ -17,7 +17,7 @@ on:
 
 jobs:
   auto-merge:
-    uses: airshiplabs/.github/.github/workflows/review-auto-merge.yml@main
+    uses: airshiplabs/.github/.github/workflows/review-auto-merge.yml@0d5cae2cc357320a3afd1623f53043c7e29b2791 # main
     permissions:
       contents: write
       pull-requests: write
