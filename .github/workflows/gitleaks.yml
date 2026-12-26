@@ -11,12 +11,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: gitleaks-${{ github.ref }}
-  cancel-in-progress: true
+  group: gitleaks-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gitleaks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     permissions:
       contents: read
@@ -31,11 +31,12 @@ jobs:
           persist-credentials: false
 
       - name: Install gitleaks (pinned + checksum-verified OSS binary)
+        working-directory: ${{ runner.temp }}
         run: |
           curl -sSfL -o gitleaks.tgz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks && sudo install gitleaks /usr/local/bin/ && rm -f gitleaks gitleaks.tgz
+          tar -xzf gitleaks.tgz gitleaks
 
       - name: Scan (PR = PR commits, push = pushed commits, schedule = full history)
         env:
@@ -53,14 +54,14 @@ jobs:
           fi
           args=(git . --redact --no-banner --exit-code 1 --report-format sarif --report-path gitleaks.sarif)
           [ -n "$range" ] && args+=(--log-opts="$range")
-          gitleaks "${args[@]}"
+          "$RUNNER_TEMP/gitleaks" "${args[@]}"
 
       - name: Upload SARIF to code scanning
         if: >-
           always() && hashFiles('gitleaks.sarif') != '' &&
           github.actor != 'dependabot[bot]' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: gitleaks.sarif
           category: gitleaks

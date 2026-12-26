@@ -11,8 +11,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: semgrep-${{ github.ref }}
-  cancel-in-progress: true
+  group: semgrep-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   semgrep:
@@ -26,7 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # The PR merge commit's first parent is the baseline.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
 
       - name: Trust workspace for git (container user differs)
@@ -40,7 +41,6 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           args=(scan --metrics=off --disable-version-check \
             --config p/default \
@@ -49,7 +49,10 @@ jobs:
             --config p/secrets \
             --config p/github-actions \
             --sarif --output semgrep.sarif)
-          [ "$EVENT" = "pull_request" ] && args+=(--baseline-commit "$PR_BASE")
+          if [ "$EVENT" = "pull_request" ]; then
+            base=$(git rev-parse --verify HEAD^1)
+            args+=(--baseline-commit "$base")
+          fi
           semgrep "${args[@]}"
 
       - name: Require the SARIF report
@@ -62,7 +65,7 @@ jobs:
           always() && hashFiles('semgrep.sarif') != '' &&
           github.actor != 'dependabot[bot]' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: semgrep.sarif
           category: semgrep
