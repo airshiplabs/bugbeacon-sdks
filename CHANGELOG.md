@@ -6,11 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-10-27
+## [0.2.1] - 2026-12-26
 
 ### Changed
 
 - npm package description, keywords, homepage, repository, and bugs URL.
+
+### Fixed
+
+- Reopening the report dialog before the previous close event fires now removes the old iframe and focus guard. [#47](https://github.com/airshiplabs/bugbeacon-sdks/pull/47)
 
 ## [0.2.0] - 2026-10-21
 
