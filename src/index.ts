@@ -165,6 +165,8 @@ export function defineBugBeacon(): void {
       const projectId = this.getAttribute("project-id");
       if (!projectId) return;
       if (this.status.textContent === submittedStatus) this.status.textContent = "";
+      // A native close event may still be queued when the trigger is clicked again.
+      if (this.iframe) this.releaseFrame();
       const iframe = this.ownerDocument.createElement("iframe");
       iframe.title = this.theme.labels.title;
       iframe.referrerPolicy = "no-referrer";
