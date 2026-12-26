@@ -272,6 +272,7 @@ var BugBeacon = (() => {
         const iframe = this.ownerDocument.createElement("iframe");
         iframe.title = this.theme.labels.title;
         iframe.referrerPolicy = "no-referrer";
+        iframe.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin");
         iframe.setAttribute("scrolling", "no");
         this.iframe = iframe;
         window.addEventListener("message", this.receiveMessage);

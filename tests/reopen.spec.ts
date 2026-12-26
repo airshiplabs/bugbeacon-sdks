@@ -13,6 +13,10 @@ test("reopening before the queued close event keeps one frame and focus guard", 
   await page.goto("https://host.example/");
   await page.addScriptTag({ path: "dist/bugbeacon.js" });
   await page.locator(".trigger").click();
+  await expect(page.locator("iframe")).toHaveAttribute(
+    "sandbox",
+    "allow-scripts allow-forms allow-same-origin",
+  );
   await page.locator("dialog").evaluate(async (dialog: HTMLDialogElement) => {
     const closed = new Promise<void>((resolve) =>
       dialog.addEventListener("close", () => resolve(), { once: true }),
