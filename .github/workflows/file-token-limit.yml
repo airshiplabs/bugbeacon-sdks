@@ -1,37 +1,24 @@
 name: File token limit
 
-# CI enforcement for the pre-commit hook, which agents can skip with
-# --no-verify, by committing before install, or by committing through the
-# GitHub API. Runs the same script and ignore list as the hook against the
-# files this PR adds or modifies, compared with the base branch.
-
 on:
   pull_request:
 
 permissions:
   contents: read
 
-concurrency:
-  group: file-token-limit-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
+  size:
+    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+
+  # Branch protection requires the original, unqualified check name.
   file-token-limit:
-    name: file-token-limit
+    needs: size
+    if: always()
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    timeout-minutes: 2
+    permissions: {}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Check files changed in this PR
+      - name: Require a successful file size check
         env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: |
-          # Stage the PR's added and modified files against the merge base,
-          # so the hook script checks exactly what this PR changes.
-          base="$(git merge-base "origin/$BASE_REF" HEAD)"
-          git reset --soft "$base"
-          node scripts/file-token-limit.mjs
+          RESULT: ${{ needs.size.result }}
+        run: test "$RESULT" = success

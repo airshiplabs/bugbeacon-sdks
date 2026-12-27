@@ -57,8 +57,8 @@
   "scripts": {
     "build": "node scripts/build.mjs && tsc --emitDeclarationOnly",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix .",
+    "lint": "oxlint --deny-warnings --type-aware .",
+    "lint:fix": "oxlint --deny-warnings --type-aware --fix .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "node --test scripts/file-token-limit.test.mjs && npm run build && node --experimental-strip-types --test tests/*.test.ts && playwright test",
@@ -69,8 +69,10 @@
     "@playwright/test": "1.66.1",
     "@typescript/native": "npm:typescript@7.0.2",
     "esbuild": "0.28.2",
+    "fast-check": "5.0.1",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "typescript": "6.0.3"
   },
   "engines": {
