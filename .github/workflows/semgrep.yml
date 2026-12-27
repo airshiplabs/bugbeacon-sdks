@@ -16,103 +16,10 @@ concurrency:
 
 jobs:
   semgrep:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    uses: airshiplabs/.github/.github/workflows/reusable-semgrep.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
     permissions:
       contents: read
+      actions: read
       security-events: write
-    container:
-      image: semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The PR merge commit's first parent is the baseline.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
-          persist-credentials: false
-
-      - name: Trust workspace for git (container user differs)
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Semgrep CE scan
-        # Container jobs default to sh, which rejects the bash array below.
-        # Report every severity to SARIF. PRs keep --baseline-commit so the
-        # later gate sees new findings only. Push and schedule scans stay
-        # report-only and do not fail on findings.
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          args=(scan --metrics=off --disable-version-check \
-            --config p/default \
-            --config p/typescript \
-            --config p/javascript \
-            --config p/secrets \
-            --config p/github-actions \
-            --sarif --output semgrep.sarif)
-          if [ "$EVENT" = "pull_request" ]; then
-            base=$(git rev-parse --verify HEAD^1)
-            args+=(--baseline-commit "$base")
-          fi
-          semgrep "${args[@]}"
-
-      - name: Require the SARIF report
-        if: always() && github.actor != 'dependabot[bot]'
-        shell: sh
-        run: test -s semgrep.sarif
-
-      - name: Upload SARIF to code scanning
-        if: >-
-          always() && hashFiles('semgrep.sarif') != '' &&
-          github.actor != 'dependabot[bot]' &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: semgrep.sarif
-          category: semgrep
-
-      - name: Fail PRs on new ERROR findings
-        # PR scans use --baseline-commit, so SARIF results are new-only.
-        # python3 is used because the Semgrep image may not include jq.
-        # This step never runs on push, schedule, or workflow_dispatch.
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json
-          import sys
-
-          with open("semgrep.sarif", encoding="utf-8") as fh:
-              sarif = json.load(fh)
-
-          def resolved_level(run, result):
-              level = result.get("level")
-              if level:
-                  return level
-              rules = run.get("tool", {}).get("driver", {}).get("rules", [])
-              rule = None
-              rule_index = result.get("ruleIndex")
-              if isinstance(rule_index, int) and 0 <= rule_index < len(rules):
-                  rule = rules[rule_index]
-              else:
-                  rule_id = result.get("ruleId")
-                  for candidate in rules:
-                      if candidate.get("id") == rule_id:
-                          rule = candidate
-                          break
-              if not rule:
-                  return None
-              return (rule.get("defaultConfiguration") or {}).get("level")
-
-          errors = [
-              result
-              for run in sarif.get("runs", [])
-              for result in run.get("results", [])
-              if resolved_level(run, result) == "error"
-          ]
-          if errors:
-              print(
-                  f"Semgrep found {len(errors)} new ERROR finding(s) on this pull request.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-          PY
+    with:
+      configs: p/default p/typescript p/javascript p/secrets p/github-actions

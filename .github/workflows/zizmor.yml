@@ -1,0 +1,16 @@
+name: zizmor
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  zizmor:
+    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    permissions:
+      contents: read
+      actions: read
+      security-events: write

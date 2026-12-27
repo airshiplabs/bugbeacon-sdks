@@ -7,16 +7,18 @@
 # rebase, so the merge method is set explicitly.
 name: Dependabot auto-merge
 
-on: pull_request_target
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] -- Only PR metadata, no checkout.
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   dependabot:
     runs-on: ubuntu-slim
     timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository

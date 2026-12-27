@@ -16,52 +16,8 @@ concurrency:
 
 jobs:
   gitleaks:
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+    uses: airshiplabs/.github/.github/workflows/reusable-gitleaks.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
     permissions:
       contents: read
+      actions: read
       security-events: write
-    env:
-      GITLEAKS_VERSION: "8.30.1"
-      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Install gitleaks (pinned + checksum-verified OSS binary)
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -sSfL -o gitleaks.tgz \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks
-
-      - name: Scan (PR = PR commits, push = pushed commits, schedule = full history)
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: |
-          range=""
-          if [ "$EVENT" = "pull_request" ]; then
-            range="${PR_BASE}..${PR_HEAD}"
-          elif [ "$EVENT" = "push" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            range="${BEFORE}..${AFTER}"
-          fi
-          args=(git . --redact --no-banner --exit-code 1 --report-format sarif --report-path gitleaks.sarif)
-          [ -n "$range" ] && args+=(--log-opts="$range")
-          "$RUNNER_TEMP/gitleaks" "${args[@]}"
-
-      - name: Upload SARIF to code scanning
-        if: >-
-          always() && hashFiles('gitleaks.sarif') != '' &&
-          github.actor != 'dependabot[bot]' &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: gitleaks.sarif
-          category: gitleaks
