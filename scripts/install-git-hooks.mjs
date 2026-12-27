@@ -13,6 +13,7 @@ const END = "# END file-token-limit";
 
 const BLOCK = `${BEGIN}
 node scripts/file-token-limit.mjs || exit $?
+sh scripts/check-zizmor.sh --staged || exit $?
 ${END}
 `;
 
@@ -21,10 +22,13 @@ ${END}
 // for this repo belongs next to its git dir so a normal clone runs it.
 function hooksDir() {
   try {
-    const common = execFileSync("git", ["rev-parse", "--git-common-dir"], {
+    const [gitDir, common] = execFileSync("git", ["rev-parse", "--git-dir", "--git-common-dir"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
+    })
+      .trim()
+      .split("\n");
+    if (path.resolve(gitDir) !== path.resolve(common)) return null;
     return path.resolve(common, "hooks");
   } catch {
     return null;
@@ -33,9 +37,9 @@ function hooksDir() {
 
 export function upsertHook(existing) {
   const pattern = new RegExp(`${BEGIN}[\\s\\S]*?${END}\\n?`);
-  if (pattern.test(existing)) return existing.replace(pattern, BLOCK);
-  if (existing.length === 0) return `#!/bin/sh\n${BLOCK}`;
-  return existing.endsWith("\n") ? existing + BLOCK : `${existing}\n${BLOCK}`;
+  const other = existing.replace(pattern, "");
+  const header = other.match(/^#!.*\n/)?.[0] ?? "";
+  return (header || "#!/bin/sh\n") + BLOCK + other.slice(header.length);
 }
 
 function main() {
@@ -56,6 +60,15 @@ function main() {
     if (error?.code !== "ENOENT") throw error;
   }
 
+  if (
+    existing.startsWith("#!") &&
+    !/^#![ \t]*(?:\/[^\s]+\/)?(?:env[ \t]+)?(?:sh|bash|dash|zsh|ksh|ash)(?:\s|$)/.test(existing)
+  ) {
+    console.warn(
+      "Keeping non-shell pre-commit hook. Run sh scripts/check-zizmor.sh --staged manually.",
+    );
+    return;
+  }
   writeFileSync(hookPath, upsertHook(existing));
   chmodSync(hookPath, 0o755);
 }

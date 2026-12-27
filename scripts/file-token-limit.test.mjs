@@ -142,6 +142,7 @@ test("the installer keeps an existing hook and stays idempotent", () => {
   const twice = upsertHook(once);
   assert.equal(twice, once);
   assert.match(once, /echo other-hook/);
+  assert.match(once, /sh scripts\/check-zizmor\.sh --staged/);
   assert.match(once, /node scripts\/file-token-limit\.mjs/);
   assert.equal(once.match(/BEGIN file-token-limit/g).length, 1);
 });
