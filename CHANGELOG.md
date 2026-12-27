@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-27
+
+### Security
+
+- The report iframe now uses `sandbox="allow-scripts allow-forms allow-same-origin"` to restrict the hosted form’s browser permissions. [#55](https://github.com/airshiplabs/bugbeacon-sdks/pull/55)
+
 ## [0.2.1] - 2026-12-26
 
 ### Changed

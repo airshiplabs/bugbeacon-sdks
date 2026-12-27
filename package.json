@@ -1,6 +1,6 @@
 {
   "name": "@bugbeacon/browser",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Browser SDK for Bug Beacon: add an accessible Report Bug button to any web app that opens your hosted bug report form.",
   "keywords": [
     "browser",
