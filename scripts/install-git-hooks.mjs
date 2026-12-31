@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Installs the file-token-limit pre-commit hook into this clone.
-// npm runs this from the prepare script. If a pre-commit hook already
+// pnpm runs this from the prepare script. If a pre-commit hook already
 // exists, the managed block is inserted or replaced and the rest is kept.
 
 import { execFileSync } from "node:child_process";

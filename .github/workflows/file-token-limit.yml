@@ -6,9 +6,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: file-token-limit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   size:
-    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
 
   # Branch protection requires the original, unqualified check name.
   file-token-limit:

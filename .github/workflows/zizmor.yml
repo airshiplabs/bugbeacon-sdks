@@ -9,8 +9,10 @@ permissions: {}
 
 jobs:
   zizmor:
-    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
     permissions:
       contents: read
-      actions: read
-      security-events: write
+      actions: read # identify the workflow run for SARIF
+      security-events: write # upload SARIF to code scanning
+    with:
+      min_severity: low

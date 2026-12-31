@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # allow qualifying changes to merge
+      pull-requests: write # enable auto-merge or request review
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository

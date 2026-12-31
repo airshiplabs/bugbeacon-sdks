@@ -16,6 +16,9 @@ const script = resolve("scripts/check-zizmor.sh");
 const clean = `name: Test
 on: push
 permissions: {}
+concurrency:
+  group: test-\${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
