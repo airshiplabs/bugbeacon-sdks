@@ -17,12 +17,12 @@ permissions:
 
 jobs:
   claude:
-    uses: airshiplabs/.github/.github/workflows/claude.yml@8ba73049d05c9f63221d9e4b37bb156b7d2fd29f # main
+    uses: airshiplabs/.github/.github/workflows/claude.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019 # main
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      id-token: write
-      actions: read
+      contents: write # push requested edits
+      pull-requests: write # reply to reviews
+      issues: write # reply to issue comments
+      id-token: write # obtain a scoped app token
+      actions: read # read CI results on pull requests
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

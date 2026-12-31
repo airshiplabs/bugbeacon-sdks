@@ -15,7 +15,7 @@ export const BYTE_LIMIT = TOKEN_LIMIT * 4;
 // Paths are repo-root relative with forward slashes, as git prints them.
 // To allow a generated file through, add its path pattern here.
 export const IGNORE_RULES = [
-  // Lockfiles. This repo commits package-lock.json.
+  // Lockfiles. This repo commits pnpm-lock.yaml.
   /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lock|bun\.lockb|Gemfile\.lock|Podfile\.lock|Cargo\.lock|composer\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|packages\.lock\.json|npm-shrinkwrap\.json|shrinkwrap\.json|go\.sum|pubspec\.lock|mix\.lock|flake\.lock|Package\.resolved)$/,
 
   // Build and codegen output. This repo tracks esbuild and tsc output in dist/.
